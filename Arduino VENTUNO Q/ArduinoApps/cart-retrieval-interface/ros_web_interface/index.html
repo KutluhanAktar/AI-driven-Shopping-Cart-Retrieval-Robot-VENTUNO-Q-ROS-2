@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Page info. -->
+  <title>ROS 2 Shopping Cart Retrieval Robot</title>
+  
+  <!-- Site settings. -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Site icon. -->
+  <link rel="icon" type="image/png"  href="assets/img/int_icon.jpg">
+
+  <!-- Add jQuery. -->
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+
+  <!-- Add main styling file. -->
+  <link rel="stylesheet" type="text/css" href="assets/style/index.css"></link>
+  
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Required libraries to obtain SLAM /map output. -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/roslibjs/1.1.0/roslib.min.js"></script>
+
+</head>
+<body>
+
+  <!-- TOP NAVIGATION / HEADER -->
+  <header>
+    <div class="header-brand">
+      <div class="brand-icon">
+        <i class="fa-solid fa-robot"></i>
+      </div>
+      <div>
+        <div class="brand-title">
+          CART RETRIEVAL 
+          <span class="badge-ros">ROS 2 Jazzy</span>
+        </div>
+        <div class="brand-sub">Shopping Cart Retrieval System</div>
+      </div>
+    </div>
+
+    <!-- Quick Status Badges & Websocket Host -->
+    <div class="header-controls">
+      <!-- ROS Connection Form -->
+      <div class="status-box">
+        <span id="ros-status-dot" class="status-dot pulse"></span>
+        <input type="text" id="ws-url" value="ws://localhost:9090" class="ws-input" placeholder="ws://localhost:9090" />
+        <button id="btn-connect" onclick="toggleROSConnection()" class="btn-cyber" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">Connect</button>
+      </div>
+
+      <!-- Mode Selector Badge -->
+      <div class="mode-toggle">
+        <button id="mode-manual-btn" onclick="setDriveMode('manual')" class="mode-btn active">MANUAL</button>
+        <button id="mode-auto-btn" onclick="setDriveMode('auto')" class="mode-btn">AUTO RETRIEVAL</button>
+      </div>
+
+      <!-- Battery Telemetry -->
+      <div class="status-box" style="padding: 0.375rem 0.75rem;">
+        <i class="fa-solid fa-battery-three-quarters" style="color: var(--emerald-400); font-size: 0.875rem;"></i>
+        <span>LiPo</span>
+        <span style="color: var(--text-slate-500);">|</span>
+        <span style="color: var(--emerald-400);">3S</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN DASHBOARD CONTENT -->
+  <main class="dashboard-container">
+
+    <!-- LEFT COLUMN: CAMERA, FORKLIFT & TELESCOPIC ACTUATOR -->
+    <div class="col-left">
+      
+      <!-- Real-Time Camera / AI Inference Feed -->
+      <section class="card-panel" style="padding: 0; overflow: hidden;">
+        <div class="card-header" style="padding: 0.625rem 1rem; background: var(--bg-slate-900);">
+          <div class="card-title">
+            <i class="fa-solid fa-camera"></i> Vision & EI Inference Feed
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <span class="badge-ros" style="background: var(--emerald-950); color: var(--emerald-400); border-color: rgba(16, 185, 129, 0.4);">STREAM • 15 FPS</span>
+            <button onclick="toggleFullscreen('vision-container')" class="btn-cyber" style="padding: 0.25rem; border: none; background: transparent;">
+              <i class="fa-solid fa-expand" style="color: var(--text-slate-400);"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="vision-container" class="vision-box">
+          <!-- Real time feed img tag with fallback placeholder -->
+          <img 
+            id="camera-feed" 
+            src="https://placehold.co/640x360/0f172a/06b6d4?text=ROS+2+Camera+Feed+(Waiting+for+/edgeimpulse_detector/debug_image_reliable)" 
+            alt="ROS2 Camera Stream"
+            onerror="this.onerror=null; this.src='https://placehold.co/640x360/0f172a/ef4444?text=Camera+Stream+Offline';"
+          />
+
+          <!-- Vision HUD Overlays -->
+          <div class="hud-overlay">
+            <div class="hud-badge">
+              Topic: <span style="color: var(--cyber-400);">/edgeimpulse_detector/debug_image_reliable</span>
+            </div>
+          </div>
+          
+        </div>
+      </section>
+
+      <!-- FORKLIFT MECHANISM CONTROLS -->
+      <section class="card-panel">
+        <div class="card-header">
+          <div class="card-title">
+            <i class="fa-solid fa-truck-ramp-box"></i> Lifting Mechanism
+          </div>
+          <span class="topic-tag">Topic: <span>/lift/cmd</span></span>
+        </div>
+
+        <!-- Forklift Manual Action Buttons & Presets -->
+        <div class="controls-grid-2">
+          <!-- Up / Down & Tilt Controls -->
+          <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <div style="font-size: 0.75rem; color: var(--text-slate-400);">Manual Adjustments</div>
+            <div class="button-subgrid">
+              <button onclick="adjustForkliftHeight('up')" class="btn-cyber">
+                <i class="fa-solid fa-arrow-up" style="color: var(--cyber-400);"></i> Lift Up
+              </button>
+              <button onclick="adjustForkliftHeight('down')" class="btn-cyber">
+                <i class="fa-solid fa-arrow-down" style="color: var(--cyber-400);"></i> Lower Down
+              </button>
+            </div>
+          </div>
+
+          <!-- Height Presets -->
+          <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <div style="font-size: 0.75rem; color: var(--text-slate-400);">Height Presets</div>
+            <div class="presets-list">
+              <button onclick="setForkliftHeightPreset('grd')" class="btn-cyber preset-btn">
+                <span>Ground</span> <span style="font-family: var(--font-mono); color: var(--text-slate-400);">0.0 cm</span>
+              </button>
+              <button onclick="setForkliftHeightPreset('emp_st')" class="btn-cyber preset-btn">
+                <span>Empty Stable</span> <span style="font-family: var(--font-mono); color: var(--text-slate-400);">15.0 cm</span>
+              </button>
+              <button onclick="setForkliftHeightPreset('load_st')" class="btn-cyber preset-btn">
+                <span>Load Stable</span> <span style="font-family: var(--font-mono); color: var(--text-slate-400);">20.0 cm</span>
+              </button>
+              <button onclick="setForkliftHeightPreset('max')" class="btn-cyber preset-btn">
+                <span>Maximum</span> <span style="font-family: var(--font-mono); color: var(--text-slate-400);">25.0 cm</span>
+              </button>			  
+            </div>
+          </div>
+        </div>
+
+        <!-- Forklift Readout Bar -->
+        <div class="telemetry-bar">
+          <div>Height: <span id="forklift-height-val" style="color: var(--cyber-400); font-weight: bold;">0.00 cm</span></div>
+        </div>
+      </section>
+
+      <!-- LINEAR ACTUATOR & CART DISCARD PANEL -->
+      <section class="card-panel">
+        <div class="card-header">
+          <div class="card-title">
+            <i class="fa-solid fa-arrows-left-right-to-line"></i> Linear Actuator
+          </div>
+          <span class="topic-tag">Topic: <span>/actuator/cmd</span></span>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+          <!-- Stroke Extension Slider Control -->
+          <div>
+            <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.75rem; margin-bottom: 0.25rem;">
+              <span style="color: var(--text-slate-400);">Position</span>
+              <span id="actuator-stroke-val" style="color: var(--cyber-400); font-weight: bold;">0% (Retracted)</span>
+            </div>
+            <input type="range" id="slider-actuator" min="0" max="100" value="0" oninput="setActuatorStroke(this.value)">
+          </div>
+
+          <div class="button-subgrid">
+            <button onclick="adjustActuatorStroke(10)" class="btn-cyber" style="padding: 0.625rem;">
+              <i class="fa-solid fa-angles-right" style="color: var(--emerald-400);"></i> Extend Actuator
+            </button>
+
+            <button onclick="adjustActuatorStroke(-10)" class="btn-cyber" style="padding: 0.625rem;">
+              <i class="fa-solid fa-angles-left" style="color: var(--emerald-400);"></i> Retract Actuator
+            </button>
+          </div>
+
+          <!-- Macro Action & Safety Interlock -->
+          <div class="controls-grid-2" style="padding-top: 0.25rem;">
+            <button onclick="triggerEjectCartSequence()" class="btn-cyber btn-eject">
+              <i class="fa-solid fa-eject"></i> Eject All Carts
+            </button>
+
+            <button onclick="triggerActuatorHome()" class="btn-cyber btn-estop-actuators">
+              <i class="fa-solid fa-home"></i> Home
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- RIGHT COLUMN: SLAM MAP CANVAS & TELEOP -->
+    <div class="col-right">
+
+      <!-- SLAM Occupancy Grid Map Display -->
+      <section class="card-panel map-card" style="padding: 0; overflow: hidden;">
+        <div class="card-header" style="padding: 0.625rem 1rem; background: var(--bg-slate-900);">
+          <div class="card-title">
+            <i class="fa-solid fa-map"></i> SLAM Map View (<span class="topic-tag"><span>/map</span></span>)
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.75rem; font-family: var(--font-mono); font-size: 0.75rem;">
+            <span style="color: var(--text-slate-400);">Pan: <span style="color: var(--text-slate-200);">Drag</span></span>
+            <span style="color: var(--text-slate-400);">Zoom: <span style="color: var(--text-slate-200);">Wheel</span></span>
+            <button onclick="resetMapTransform()" class="btn-cyber" style="padding: 0.125rem 0.5rem;">Recenter</button>
+          </div>
+        </div>
+
+        <!-- Interactive Map Canvas Container -->
+        <div class="map-container" id="map-container">
+          <canvas id="slam-canvas"></canvas>
+
+          <!-- Floating Pose Telemetry Overlay -->
+          <div class="pose-overlay">
+            <div style="color: var(--text-slate-200); border-bottom: 1px solid var(--border-slate-800); padding-bottom: 0.25rem; font-weight: 600;">Robot Pose</div>
+            <div class="pose-row">
+              <span style="color: var(--text-slate-400);">X Position:</span>
+              <span id="pose-x" style="color: var(--cyber-400); font-weight: bold;">0.00 m</span>
+            </div>
+            <div class="pose-row">
+              <span style="color: var(--text-slate-400);">Y Position:</span>
+              <span id="pose-y" style="color: var(--cyber-400); font-weight: bold;">0.00 m</span>
+            </div>
+            <div class="pose-row">
+              <span style="color: var(--text-slate-400);">Heading:</span>
+              <span id="pose-theta" style="color: var(--cyber-400); font-weight: bold;">0.0°</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BOTTOM CONTROL ROW: LINEAR TELEOP & TERMINAL LOG -->
+      <div class="bottom-grid">
+
+        <!-- Linear Teleop Controls & Speed Sliders -->
+        <section class="card-panel">
+          <div class="card-header">
+            <div class="card-title">
+              <i class="fa-solid fa-gamepad"></i> Movement Commands
+            </div>
+            <span class="topic-tag">WASD or Arrow Keys</span>
+          </div>
+
+          <div class="controls-grid-2">
+            <!-- D-Pad Directional Buttons (X & Y Linear Movement) -->
+            <div class="drive-pad">
+              <!-- Forward (X+) -->
+				<button id="key-w" onmousedown="transfer_robot_movement(0, getLinearSpeed(), Math.atan2(getLinearSpeed(), 0))" onmouseup="transfer_robot_movement(0, 0)" class="btn-cyber" style="width: 100%; padding: 0.625rem;">
+				  <i class="fa-solid fa-chevron-up"></i> FORWARD (W)
+				</button>
+              
+              <!-- Left (Y+) / Stop / Right (Y-) -->
+              <div class="drive-middle-row">
+				<button id="key-a" onmousedown="transfer_robot_movement(-getLinearSpeed(), 0, Math.atan2(0, -getLinearSpeed()))" onmouseup="transfer_robot_movement(0, 0)" class="btn-cyber">
+				  <i class="fa-solid fa-chevron-left"></i> LEFT (A)
+				</button>
+                
+                <button id="key-space" onclick="transfer_robot_movement(0, 0)" class="btn-cyber btn-stop">
+                  STOP
+                </button>
+
+				<button id="key-d" onmousedown="transfer_robot_movement(getLinearSpeed(), 0, Math.atan2(0, getLinearSpeed()))" onmouseup="transfer_robot_movement(0, 0)" class="btn-cyber">
+				  RIGHT (D) <i class="fa-solid fa-chevron-right"></i>
+				</button>
+              </div>
+
+              <!-- Reverse (X-) -->
+				<button id="key-s" onmousedown="transfer_robot_movement(0, -getLinearSpeed(), Math.atan2(-getLinearSpeed(), 0))" onmouseup="transfer_robot_movement(0, 0)" class="btn-cyber" style="width: 100%; padding: 0.625rem;">
+				  <i class="fa-solid fa-chevron-down"></i> REVERSE (S)
+				</button>
+            </div>
+
+            <!-- Speed Limit Slider & E-stop -->
+            <div style="display: flex; flex-direction: column; justify-content: center; gap: 0.75rem; font-family: var(--font-mono); font-size: 0.75rem;">
+              <div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 0.25rem;">
+                  <span style="color: var(--text-slate-400);">Linear Speed</span>
+                  <span id="linear-val" style="color: var(--cyber-400); font-weight: bold;">0.50 m/s</span>
+                </div>
+                <input type="range" id="slider-linear" min="0.1" max="1.5" step="0.05" value="0.5" oninput="updateSpeedLabels()">
+              </div>
+
+              <!-- Main E-Stop Button -->
+              <button onclick="triggerEmergencyStop()" class="btn-estop-main">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span>SYSTEM E-STOP</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Live Terminal / Command Activity Log -->
+        <section class="card-panel" style="font-family: var(--font-mono); font-size: 0.75rem;">
+          <div class="card-header" style="color: var(--text-slate-300);">
+            <div class="card-title">
+              <i class="fa-solid fa-terminal"></i> Command Log
+            </div>
+            <button onclick="clearLog()" class="btn-cyber" style="padding: 0.125rem 0.375rem; font-size: 0.625rem; border: none; background: transparent; color: var(--text-slate-500);">Clear</button>
+          </div>
+          
+          <div id="terminal-log" class="terminal-box">
+            <div><span style="color: var(--emerald-400);">[SYS]</span> ROS2 Control Dashboard ready (Pure CSS).</div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+  </main>
+
+    <!-- Add the required scripts. -->
+	<script src="assets/script/socket.io.min.js"></script>
+	<script src="assets/script/index.js"></script>
+
+</body>
+</html>
