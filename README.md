@@ -28,6 +28,7 @@ With the addition of the custom YOLOv11 object detection model, the final versio
 # Inspect the project tutorial on:
 
 - **[kutluhanaktar.com](https://www.kutluhanaktar.com/projects/AI_driven_Shopping_Cart_Retrieval_Robot_VENTUNO_Q_ROS_2/)**
+- **[Hackster.io](https://www.hackster.io/kutluhan-aktar/ai-driven-shopping-cart-retrieval-robot-ventuno-q-ros-2-18cdb6)**
 
 <img width="1024" height="768" alt="roscon_türkiye_2" src="https://github.com/user-attachments/assets/2e10ea89-f3b1-4fa6-bc74-a7155d38526a" />
 
