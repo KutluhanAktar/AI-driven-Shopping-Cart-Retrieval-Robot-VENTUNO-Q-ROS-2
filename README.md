@@ -17,8 +17,11 @@ After ROSCon Türkiye wrapped up, I did not want to shelve this project and deci
 With the addition of the custom YOLOv11 object detection model, the final version of the shopping cart retrieval robot can:
 
 ✅ run all ROS 2 packages controlling mechanical robot actions, generating real-time SLAM navigation map (2D), and running YOLOv11 model inferences,
+
 ✅ host a web application through the Arduino App Lab, letting the user display the real-time navigation map and the camera feed with YOLO inference results, adjust lift mechanism and linear actuator positions, and control the robot chassis movements,
+
 ✅ manage data transfer between the ROS 2 backend processes - running on the Dragonwing IQ8 (QCS8275) microprocessor (MPU) - and the web application via the ROS bridge suite server (WebSocket),
+
 ✅ manage data transfer between the ROS 2 backend processes and the Arduino sketch - running on the STM32H5F5 microcontroller (MCU) - via the Arduino RouterBridge ROS library.
 
 
